@@ -88,7 +88,7 @@ const prev=use;use=i=>{
 const oldNet=net;net=m=>{oldNet(m);const n=m.note||'';if(n.startsWith('🏆')||n.startsWith('🎯 خرید'))popup(n.startsWith('🏆')?'رتبه‌بندی':'ماموریت‌ها',n.slice(2).split(' | ').join(String.fromCharCode(10)),[]);};
 document.head.insertAdjacentHTML('beforeend','<style>#sheet div{white-space:pre-line}</style>');
 // تابلوی بالای ساختمون‌ها
-const SIGNS={0:'🧪 آزمایشگاه',1:'🛒 فروشگاه',2:'🧼 کارواش',3:'📦 انبار',4:'⚖️ وکیل',5:'🍔 غذا و سیگار',6:'🏠 پناهگاه',9:'🥷 دزدی',10:'👮 پلیس',12:'🎰 کازینو',13:'🎡 گردونه',18:'🤝 استخدام',19:'🏆 رتبه',21:'🏦 بانک',23:'❓ راهنما'};
+const SIGNS={0:'🧪 آزمایشگاه',1:'🛒 فروشگاه',3:'📦 انبار',4:'⚖️ وکیل',5:'🍔 غذا و سیگار',6:'🏠 پناهگاه',9:'🥷 دزدی',10:'👮 پلیس',13:'🎡 گردونه',18:'🤝 استخدام',19:'🏆 رتبه',21:'🏦 بانک',23:'❓ راهنما'};
 const oldFrame=frame;frame=t=>{oldFrame(t);g.font='bold 19px Arad,Tahoma';g.textAlign='center';g.textBaseline='middle';
   for(const h of hits){const text=SIGNS[h[4]];if(!text)continue;const x=h[0]+h[2]/2,y=h[1]-6,w=g.measureText(text).width+18;
     g.fillStyle='#122236';g.fillRect(x-w/2,y-15,w,30);g.strokeStyle='#f5c33b';g.lineWidth=2;g.strokeRect(x-w/2,y-15,w,30);g.fillStyle='#fff';g.fillText(text,x,y)}

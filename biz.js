@@ -6,6 +6,7 @@ const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const level=xp=>Math.floor((Math.floor(Math.sqrt(1600+12*xp))-40)/6)+1;
 const market=()=>{const x=(Math.floor(Date.now()/3600000)*7919%100)/100;return x<.15?[.6,'📉 سقوط']:x<.65?[1,'😐 عادی']:x<.9?[1.3,'📈 رونق']:[1.6,'🔥 داغ']};
 
+import { ICONS } from './icons.js';
 import { extend, XUI } from './extra.js';
 // غذا: قیمت، سیری، انرژی، روحیه، سلامت | سیگار: قیمت بسته، تعداد، روحیه، آسیب
 const FOOD={nanpanir:[50,15,2,0,0],sandwich:[200,25,0,2,0],falafel:[250,28,0,4,0],pizza:[1200,45,0,8,0],kebab:[2000,55,8,10,0],tea:[60,1,8,2,0],coffee:[200,0,18,3,0]};
@@ -81,6 +82,7 @@ export const biz = {
 };
 
 const CORE = `<script>
+const PIC=__PIC__;
 (()=>{
 let s,got=0,van,cop,prev=0;
 const act=a=>tx({t:'biz',a});
@@ -101,22 +103,24 @@ const menu={
   3:()=>['محصول: '+s.goods+' | خطر پلیس: '+s.biz.heat+'٪',[['🚚 بفرست با ون',()=>s.goods?drive(spot(3),[19.25,13.5],'📦 بار',()=>act('sell')):say('محصولی نداری')]]],
   4:()=>['وکیل یک ساعته: جریمه نصف و بدون زندان',[['⚖️ استخدام ۲۰۰۰',()=>act('lawyer')]]],
   10:()=>['توجه پلیس: '+s.biz.heat+'٪',[['👮 رشوه ۵۰۰',()=>act('cop0')],['👮 رشوه ۲۵۰۰',()=>act('cop1')],['👮 رشوه ۱۰هزار',()=>act('cop2')]]],
-  5:()=>['سیری '+s.biz.food+'٪ | انرژی '+s.biz.energy+'٪',[['nanpanir','🥪 نون و پنیر ۵۰'],['sandwich','🌭 ساندویچ ۲۰۰'],['falafel','🌯 فلافل ۲۵۰'],['pizza','🍕 پیتزا ۱۲۰۰'],['kebab','🍢 چلوکباب ۲۰۰۰'],['tea','☕ چای ۶۰'],['coffee','☕ قهوه ۲۰۰'],['bahman','🚬 بهمن ۱۲۰'],['marlboro','🚬 مارلبرو ۶۰۰'],['cigar','🚬 سیگار برگ ۸۰۰۰']].map(([a,l])=>[l,()=>act(a)])],
+  5:()=>['سیری '+s.biz.food+'٪ | انرژی '+s.biz.energy+'٪',[['nanpanir','🥪 نون و پنیر ۵۰'],['sandwich','🌭 ساندویچ ۲۰۰'],['falafel','🌯 فلافل ۲۵۰'],['pizza','🍕 پیتزا ۱۲۰۰'],['kebab','🍢 چلوکباب ۲۰۰۰'],['tea','☕ چای ۶۰'],['coffee','☕ قهوه ۲۰۰'],['bahman','کوهستان ۱۲۰'],['marlboro','شاهانه ۶۰۰'],['cigar','سیگار برگ ۸۰۰۰']].map(([a,l])=>[l,()=>act(a),a])],
   6:()=>['سیگار تو جیبت: '+s.biz.cigs,[['😴 بخواب',()=>act('sleep')],['🚿 دوش بگیر',()=>act('shower')],['🚬 سیگار بکش',()=>act('smoke')]]],
   21:()=>['جایزه‌ی روزانه و لول '+s.biz.level,[['🎁 بگیر',()=>act('daily')]]],
   23:()=>['فروشگاه: مواد، آزمایشگاه: پخت، انبار: فروش، کارواش: شست‌وشو. بازار: '+s.biz.market,[['باشه',()=>{}]]]
 };
 use=i=>{const f=s&&menu[i];if(!f)return popup(names[i],'این‌جا هنوز راه نیفتاده.',[['باشه',()=>{}]]);const[text,btns]=f();popup(names[i],text,btns)};
 // پنجره‌ی جدید که متن توش جا می‌شه
-document.head.insertAdjacentHTML('beforeend','<style>#pop{display:none!important}#sheet{position:fixed;left:10px;right:10px;top:50%;transform:translateY(-50%);max-height:70vh;overflow:auto;z-index:30;display:none;background:#1b2233;border:3px solid #19c3d6;border-radius:18px;padding:14px;color:#fff;text-align:center;font:16px/1.7 Arad,Tahoma}#sheet h3{margin:0 0 6px}#sheet div{margin-bottom:8px}#sheet button{display:block;width:100%;margin:6px 0;padding:12px;border:0;border-radius:12px;background:#f5c33b;color:#1b2233;font:bold 16px Arad,Tahoma}#sheet button.x{background:#43506b;color:#fff}#hud{display:grid!important;grid-template-columns:repeat(5,1fr);gap:2px;font-size:12px;line-height:1.4;padding:6px!important;text-align:center}#m{top:auto!important;bottom:118px!important}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#pop{display:none!important}#sheet{position:fixed;left:10px;right:10px;top:150px;max-height:calc(100vh - 250px);overflow:auto;z-index:30;display:none;background:#1b2233;border:3px solid #19c3d6;border-radius:18px;padding:14px;color:#fff;text-align:center;font:16px/1.7 Arad,Tahoma}#sheet h3{margin:0 0 6px}#sheet div{margin-bottom:8px}#sheet button{display:block;width:100%;margin:6px 0;padding:12px;border:0;border-radius:12px;background:#f5c33b;color:#1b2233;font:bold 16px Arad,Tahoma}#sheet button.x{background:#43506b;color:#fff}#hud{display:grid!important;grid-template-columns:repeat(5,1fr);gap:2px;font-size:12px;line-height:1.4;padding:6px!important;text-align:center}#m{top:auto!important;bottom:118px!important}</style>');
 document.body.insertAdjacentHTML('beforeend','<div id="sheet"></div>');
 const sheet=document.getElementById('sheet');
 popup=(title,text,btns)=>{sheet.innerHTML='';const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;sheet.append(e);return e};
-  add('h3',title);add('div',text);for(const[l,fn]of btns)add('button',l).onclick=()=>{sheet.style.display='none';fn()};
+  add('h3',title);add('div',text);const grid=add('section','');grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+  for(const[l,fn,id]of btns){const b=add('button',l);b.onclick=()=>{sheet.style.display='none';fn()};
+    if(PIC[id]){const im=new Image();im.src=PIC[id];im.style.cssText='display:block;height:74px;max-width:100%;margin:0 auto 4px;object-fit:contain';b.prepend(im);b.style.margin=0;b.style.background='#2c3752';b.style.color='#fff';grid.append(b)}}
   const x=add('button','بستن');x.className='x';x.onclick=()=>sheet.style.display='none';sheet.style.display='block'};
 // آمار بالای صفحه
 hud=()=>{const z=s?s.biz:{},items=[['💵 پول',st.money],['💰 کثیف',st.dirty],['📦 محصول',st.goods],['🧂 مواد',z.ingr],['🚨 پلیس',z.heat+'٪'],['⭐ لول',z.level],['🍗 سیری',z.food],['⚡ انرژی',z.energy],['😊 روحیه',z.mood],['❤️ سلامت',z.health]];
-  $('hud').innerHTML=items.map(([k,v])=>'<span>'+k+'<br><b>'+(typeof v=='number'?v.toLocaleString('fa'):s?v:'-')+'</b></span>').join('')};
+  const ic=['money','dirty','goods','ingr','police'];$('hud').innerHTML=items.map(([k,v],i)=>'<span>'+(PIC[ic[i]]?'<img height=18 src='+PIC[ic[i]]+'><br>'+k.slice(k.indexOf(' ')+1):k)+'<br><b>'+(typeof v=='number'?v.toLocaleString('fa'):s?v:'-')+'</b></span>').join('')};
 const oldNet=net;net=m=>{oldNet(m);if(m.t!='state'||!m.biz)return;s=m;got=Date.now();hud();if(m.note){say(m.note);
   if(m.note.includes('🚔')){cop=W(H[6],[[me3.u+5,me3.v],[me3.u+.5,me3.v]],{once:1,sp:4,label:'🚔 پلیس'});setTimeout(()=>cop=0,5000)}}};
 const sign=(i,text)=>{const[x,y]=xy(...spot(i));g.font='bold 24px Arad,Tahoma';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#122236';g.strokeText(text,x,y-150);g.fillStyle='#fff';g.fillText(text,x,y-150)};
@@ -136,4 +140,4 @@ let busy=0;setInterval(()=>{if(s&&Date.now()-got>60000)act('get');const now=left
 </script>`;
 
 extend(biz);
-export const UI = CORE + XUI;
+export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI;
