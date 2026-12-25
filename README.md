@@ -6,3 +6,8 @@
 4. Settings → Networking → Generate Domain.
 ## اجرا روی کامپیوتر
 python server.py  → http://localhost:8080
+
+## اجرا روی Cloudflare (خودکار)
+1. در dash.cloudflare.com: Workers & Pages → Create → Import a repository → همین ریپو.
+2. اسم پروژه: crystal-city ، Build command خالی، Deploy command: npx wrangler deploy
+3. Deploy. از این به بعد هر push خودکار منتشر می‌شه. دیتابیس خودش ساخته می‌شه.

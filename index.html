@@ -194,6 +194,7 @@ const tap=c.onpointerup;c.onpointerup=e=>{const x=(e.clientX*devicePixelRatio-px
  const w=moved<8&&Object.values(others).find(w=>{const[a,b]=xy(w.u,w.v);return Math.abs(x-a)<32&&y>b-90&&y<b+10});
  if(!w)return tap(e);Q.delete(e.pointerId);const n=w.info.n,mine=me3.spouse==n;
  popup(n,mine?'همسرته 💍':'چیکار کنیم؟',[mine?['طلاق',()=>popup('مطمئنی؟','طلاق از '+n,[['آره',()=>tx({t:'divorce',n})]])]:['خواستگاری',()=>tx({t:'propose',n})],['۱۰۰ دلار بده',()=>tx({t:'give',n})]])};
+setInterval(()=>{if(ws&&ws.readyState==1)ws.send('{"t":"ping"}')},30000);
 let sent='';setInterval(()=>{if(!me3)return;const s=me3.u.toFixed(1)+','+me3.v.toFixed(1);if(s!=sent){sent=s;tx({t:'move',u:me3.u,v:me3.v})}},250);
 const f1=frame;frame=function(t){f1(t);g.textAlign='center';g.font='18px Arad,Tahoma';[me3,...Object.values(others)].forEach(w=>{if(w&&w.msg&&performance.now()<w.until){const[x,y]=xy(w.u,w.v),s=w.msg.slice(0,30),q=g.measureText(s).width+20;g.fillStyle='#fff';g.fillRect(x-q/2,y-135,q,30);g.fillStyle='#122236';g.fillText(s,x,y-114)}})};
 </script>
