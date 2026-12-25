@@ -6,10 +6,17 @@ const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const level=xp=>Math.floor((Math.floor(Math.sqrt(1600+12*xp))-40)/6)+1;
 const market=()=>{const x=(Math.floor(Date.now()/3600000)*7919%100)/100;return x<.15?[.6,'📉 سقوط']:x<.65?[1,'😐 عادی']:x<.9?[1.3,'📈 رونق']:[1.6,'🔥 داغ']};
 
+import { extend, XUI } from './extra.js';
+// غذا: قیمت، سیری، انرژی، روحیه، سلامت | سیگار: قیمت بسته، تعداد، روحیه، آسیب
+const FOOD={nanpanir:[50,15,2,0,0],sandwich:[200,25,0,2,0],falafel:[250,28,0,4,0],pizza:[1200,45,0,8,0],kebab:[2000,55,8,10,0],tea:[60,1,8,2,0],coffee:[200,0,18,3,0]};
+const CIGS={bahman:[120,20,5,1],marlboro:[600,20,9,1.2],cigar:[8000,5,25,3]};
+const clamp=b=>{for(const k of ['food','energy','mood','health'])b[k]=Math.max(0,Math.min(100,b[k]))};
+
 export const biz = {
   load(n) {
     const r=this.row(n), now=Math.floor(Date.now()/1000);
-    const b={ingr:0,heat:0,cook:0,yield:0,jail:0,lawyer:0,wash:0,out:0,lab:1,rep:0,daily:0,streak:0,...JSON.parse(r.biz||'{}')};
+    const b={ingr:0,heat:0,cook:0,yield:0,jail:0,lawyer:0,wash:0,out:0,lab:1,rep:0,daily:0,streak:0,food:70,energy:80,mood:60,health:100,at:now,cigs:0,cig:'bahman',sleep:0,shower:0,...JSON.parse(r.biz||'{}')};
+    const h=(now-b.at)/3600; b.at=now; b.health+=(b.food>0?1:-2)*h; b.food-=3*h; b.energy-=2*h; b.mood-=1.5*h; clamp(b);
     if (b.cook && b.cook<=now) { r.goods+=b.yield; b.cook=0; }
     if (b.wash && b.wash<=now) { r.money+=b.out; b.wash=0; }
     return {r,b,now};
@@ -19,7 +26,7 @@ export const biz = {
     const x=this.load(n); this.store(n,x);
     const {r,b,now}=x, left=t=>Math.max(0,t-now);
     this.send(n,{t:'state',money:r.money,goods:r.goods,dirty:r.dirty,spouse:r.spouse,note,
-      biz:{ingr:b.ingr,heat:b.heat,lab:b.lab,level:level(b.rep),market:market()[1],cook:left(b.cook),wash:left(b.wash),jail:left(b.jail),lawyer:left(b.lawyer),up:UPGRADE[b.lab-1]||0}});
+      biz:{food:Math.round(b.food),energy:Math.round(b.energy),mood:Math.round(b.mood),health:Math.round(b.health),cigs:b.cigs,ingr:b.ingr,heat:b.heat,lab:b.lab,level:level(b.rep),market:market()[1],cook:left(b.cook),wash:left(b.wash),jail:left(b.jail),lawyer:left(b.lawyer),up:UPGRADE[b.lab-1]||0}});
   },
   deal(n, a, street) {
     const x=this.load(n), {r,b,now}=x;
@@ -32,6 +39,10 @@ export const biz = {
       for (let l=old+1;l<=level(b.rep);l++) { r.money+=500*l; note+=` 🎉 لول ${l}`; }
     };
     if (a==='get') {}
+    else if (FOOD[a]) { const [cost,f,e,m,hp]=FOOD[a]; if (pay(cost)) { b.food+=f; b.energy+=e; b.mood+=m; b.health+=hp; note='🍽 نوش جان'; } }
+    else if (CIGS[a]) { const [cost,count]=CIGS[a]; if (pay(cost)) { b.cigs=(b.cig===a?b.cigs:0)+count; b.cig=a; note='🚬 یه بسته خریدی'; } }
+    else if (a==='smoke') { if (!b.cigs) note='❌ سیگار نداری'; else if (b.health<10) note='😮‍💨 حالت خوب نیست'; else { const c=CIGS[b.cig]; b.cigs--; b.mood+=c[2]; b.health-=c[3]; note='💨 کشیدی: روحیه بالا، سلامت پایین'; } }
+    else if (a==='sleep'||a==='shower') { const gap=a==='sleep'?28800:21600; if (now-b[a]<gap) note='⏳ هنوز زوده'; else { b[a]=now; if (a==='sleep') { b.energy+=70; b.mood+=5; b.health+=3; b.food-=10; note='😴 خوب خوابیدی'; } else { b.mood+=6; b.health+=2; note='🚿 تازه شدی'; } } }
     else if (b.jail>now) note='⛓ توی زندانی';
     else if (a==='buy') { if (pay(PACK_PRICE)) { b.ingr+=PACK; note='🧂 مواد اولیه خریدی'; } }
     else if (a==='cook') {
@@ -42,7 +53,7 @@ export const biz = {
     else if (a==='sell') {
       if (!r.goods) note='❌ محصولی نداری';
       else if (street) { sell(1); b.heat=Math.min(100,b.heat+1); }
-      else if (rnd(1,100)<=Math.max(2,Math.min(90,5+b.heat))) {
+      else if (rnd(1,100)<=Math.max(2,Math.min(90,5+b.heat-4*(b.emp?.guard||0)))) {
         const law=b.lawyer>now;
         r.money-=Math.min(r.money,law?5000:10000);
         r.dirty-=Math.floor(r.dirty*(law?15:30)/100);
@@ -65,11 +76,11 @@ export const biz = {
       const [cost,cut,chance]=COPS[a[3]];
       if (pay(cost)) { if (rnd(1,100)<=chance) { b.heat=Math.max(0,b.heat-cut); note='🤫 رشوه قبول شد'; } else note='😠 رشوه رو گرفت و کاری نکرد'; }
     }
-    this.store(n,x); this.state(n,note);
+    clamp(b); this.store(n,x); this.state(n,note);
   }
 };
 
-export const UI = `<script>
+const CORE = `<script>
 (()=>{
 let s,got=0,van,cop,prev=0;
 const act=a=>tx({t:'biz',a});
@@ -89,12 +100,24 @@ const menu={
   2:()=>['پول کثیف: '+s.dirty+' (ون می‌بره کارواش)',[['🧼 بار بزن و بشور',()=>drive(spot(21),spot(2),'💰 پول کثیف',()=>act('wash'))]]],
   3:()=>['محصول: '+s.goods+' | خطر پلیس: '+s.biz.heat+'٪',[['🚚 بفرست با ون',()=>s.goods?drive(spot(3),[19.25,13.5],'📦 بار',()=>act('sell')):say('محصولی نداری')]]],
   4:()=>['وکیل یک ساعته: جریمه نصف و بدون زندان',[['⚖️ استخدام ۲۰۰۰',()=>act('lawyer')]]],
-  10:()=>['توجه پلیس: '+s.biz.heat+'٪',[['👮 رشوه ۵۰۰',()=>act('cop0')],['👮 رشوه ۲۵۰۰',()=>act('cop1')]]],
+  10:()=>['توجه پلیس: '+s.biz.heat+'٪',[['👮 رشوه ۵۰۰',()=>act('cop0')],['👮 رشوه ۲۵۰۰',()=>act('cop1')],['👮 رشوه ۱۰هزار',()=>act('cop2')]]],
+  5:()=>['سیری '+s.biz.food+'٪ | انرژی '+s.biz.energy+'٪',[['nanpanir','🥪 نون و پنیر ۵۰'],['sandwich','🌭 ساندویچ ۲۰۰'],['falafel','🌯 فلافل ۲۵۰'],['pizza','🍕 پیتزا ۱۲۰۰'],['kebab','🍢 چلوکباب ۲۰۰۰'],['tea','☕ چای ۶۰'],['coffee','☕ قهوه ۲۰۰'],['bahman','🚬 بهمن ۱۲۰'],['marlboro','🚬 مارلبرو ۶۰۰'],['cigar','🚬 سیگار برگ ۸۰۰۰']].map(([a,l])=>[l,()=>act(a)])],
+  6:()=>['سیگار تو جیبت: '+s.biz.cigs,[['😴 بخواب',()=>act('sleep')],['🚿 دوش بگیر',()=>act('shower')],['🚬 سیگار بکش',()=>act('smoke')]]],
   21:()=>['جایزه‌ی روزانه و لول '+s.biz.level,[['🎁 بگیر',()=>act('daily')]]],
   23:()=>['فروشگاه: مواد، آزمایشگاه: پخت، انبار: فروش، کارواش: شست‌وشو. بازار: '+s.biz.market,[['باشه',()=>{}]]]
 };
 use=i=>{const f=s&&menu[i];if(!f)return popup(names[i],'این‌جا هنوز راه نیفتاده.',[['باشه',()=>{}]]);const[text,btns]=f();popup(names[i],text,btns)};
-const oldNet=net;net=m=>{oldNet(m);if(m.t!='state'||!m.biz)return;s=m;got=Date.now();if(m.note){say(m.note);
+// پنجره‌ی جدید که متن توش جا می‌شه
+document.head.insertAdjacentHTML('beforeend','<style>#pop{display:none!important}#sheet{position:fixed;left:10px;right:10px;top:50%;transform:translateY(-50%);max-height:70vh;overflow:auto;z-index:30;display:none;background:#1b2233;border:3px solid #19c3d6;border-radius:18px;padding:14px;color:#fff;text-align:center;font:16px/1.7 Arad,Tahoma}#sheet h3{margin:0 0 6px}#sheet div{margin-bottom:8px}#sheet button{display:block;width:100%;margin:6px 0;padding:12px;border:0;border-radius:12px;background:#f5c33b;color:#1b2233;font:bold 16px Arad,Tahoma}#sheet button.x{background:#43506b;color:#fff}#hud{display:grid!important;grid-template-columns:repeat(5,1fr);gap:2px;font-size:12px;line-height:1.4;padding:6px!important;text-align:center}#m{top:auto!important;bottom:118px!important}</style>');
+document.body.insertAdjacentHTML('beforeend','<div id="sheet"></div>');
+const sheet=document.getElementById('sheet');
+popup=(title,text,btns)=>{sheet.innerHTML='';const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;sheet.append(e);return e};
+  add('h3',title);add('div',text);for(const[l,fn]of btns)add('button',l).onclick=()=>{sheet.style.display='none';fn()};
+  const x=add('button','بستن');x.className='x';x.onclick=()=>sheet.style.display='none';sheet.style.display='block'};
+// آمار بالای صفحه
+hud=()=>{const z=s?s.biz:{},items=[['💵 پول',st.money],['💰 کثیف',st.dirty],['📦 محصول',st.goods],['🧂 مواد',z.ingr],['🚨 پلیس',z.heat+'٪'],['⭐ لول',z.level],['🍗 سیری',z.food],['⚡ انرژی',z.energy],['😊 روحیه',z.mood],['❤️ سلامت',z.health]];
+  $('hud').innerHTML=items.map(([k,v])=>'<span>'+k+'<br><b>'+(typeof v=='number'?v.toLocaleString('fa'):s?v:'-')+'</b></span>').join('')};
+const oldNet=net;net=m=>{oldNet(m);if(m.t!='state'||!m.biz)return;s=m;got=Date.now();hud();if(m.note){say(m.note);
   if(m.note.includes('🚔')){cop=W(H[6],[[me3.u+5,me3.v],[me3.u+.5,me3.v]],{once:1,sp:4,label:'🚔 پلیس'});setTimeout(()=>cop=0,5000)}}};
 const sign=(i,text)=>{const[x,y]=xy(...spot(i));g.font='bold 24px Arad,Tahoma';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#122236';g.strokeText(text,x,y-150);g.fillStyle='#fff';g.fillText(text,x,y-150)};
 // دود آزمایشگاه یا کف کارواش
@@ -108,6 +131,9 @@ const oldFrame=frame;frame=t=>{oldFrame(t);if(!me3)return;const dt=Math.min(.05,
   if(cop){const moving=step(cop,dt);drawMan(cop,moving,t)}
 };
 // وقتی تایمر تموم شد نتیجه رو از سرور بگیر
-let busy=0;setInterval(()=>{const now=left('cook')||left('wash')||left('jail');if(busy&&(!left('cook')||!left('wash')))act('get');busy=now},3000);
+let busy=0;setInterval(()=>{if(s&&Date.now()-got>60000)act('get');const now=left('cook')||left('wash')||left('jail');if(busy&&(!left('cook')||!left('wash')))act('get');busy=now},3000);
 })();
 </script>`;
+
+extend(biz);
+export const UI = CORE + XUI;
