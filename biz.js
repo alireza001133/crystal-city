@@ -71,20 +71,43 @@ export const biz = {
 
 export const UI = `<script>
 (()=>{
-const box=document.createElement('div'),btn=document.createElement('button');
-btn.textContent='💼 کسب‌وکار';
-btn.style.cssText='position:fixed;left:10px;top:90px;z-index:20;padding:10px 14px;border:0;border-radius:12px;background:#122236;color:#fff;font:16px Arad,Tahoma';
-box.style.cssText='display:none;position:fixed;inset:140px 10px auto 10px;max-height:65vh;overflow:auto;z-index:20;padding:12px;border-radius:14px;background:#122236f2;color:#fff;font:15px Arad,Tahoma;text-align:center';
-document.body.append(btn,box);
-let s,got=0,note='';
+let s,got=0,van,cop,prev=0;
 const act=a=>tx({t:'biz',a});
-const time=t=>{t=Math.max(0,Math.round(t-(Date.now()-got)/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-const acts=[['buy','🧂 خرید مواد ۵۰۰'],['cook','🧪 پخت'],['sell','📦 فروش'],['wash','🧼 پول‌شویی'],['cop0','👮 رشوه ۵۰۰'],['cop1','👮 رشوه ۲۵۰۰'],['cop2','👮 رشوه ۱۰هزار'],['lawyer','⚖️ وکیل ۲۰۰۰'],['lab','🏭 ارتقا'],['daily','🎁 روزانه']];
-const info=document.createElement('p');info.style.cssText='position:static;background:none;padding:0;margin:0 0 8px;white-space:pre-line';box.append(info);
-for(const [a,label] of acts){const b=document.createElement('button');b.textContent=label;b.onclick=()=>act(a);b.style.cssText='width:47%;margin:1%;padding:10px;border:0;border-radius:10px;font:inherit';box.append(b)}
-const draw=()=>{if(!s)return;info.textContent='💵 '+s.money+'  💰 '+s.dirty+'  📦 '+s.goods+'  🧂 '+s.biz.ingr+'\\n⭐ لول '+s.biz.level+'  🏭 '+s.biz.lab+(s.biz.up?' (ارتقا '+s.biz.up+')':'')+'\\n🚨 توجه پلیس '+s.biz.heat+'٪  |  بازار '+s.biz.market+[['cook','🧪 پخت'],['wash','🧼 شست‌وشو'],['jail','⛓ زندان'],['lawyer','⚖️ وکیل']].map(([k,l])=>s.biz[k]?'\\n'+l+' '+time(s.biz[k]):'').join('')+(note?'\\n'+note:'')};
-btn.onclick=()=>{const open=box.style.display=='none';box.style.display=open?'block':'none';if(open)act('get')};
-const old=net;net=m=>{old(m);if(m.t=='state'&&m.biz){s=m;got=Date.now();if(m.note){note=m.note;say(m.note)}draw()}};
-let k=0;setInterval(()=>{if(box.style.display!='none'){draw();if(++k%5==0)act('get')}},1000);
+const left=k=>s?Math.max(0,Math.round(s.biz[k]-(Date.now()-got)/1000)):0;
+const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+const spot=i=>{const d=i/6|0,n=i%6;return[[0,10,0,10][d]+2+n%3*3,[0,0,7,7][d]+2.2+(n/3|0)*2.7]};
+const near=(x,l)=>l.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
+// ون از روی خیابون‌ها می‌ره
+const drive=(from,to,label,done)=>{
+  if(van)return say('ون توی راهه، صبر کن');
+  const a=near(from[1],[0,7,14]),b=near(to[1],[0,7,14]),c=near(to[0],[0,10,20]);
+  van=W(C[5],[[from[0],a],[c,a],[c,b],[to[0],b]],{once:1,sp:3.2,label,done:()=>{van=0;done()}});
+};
+const menu={
+  0:()=>['مواد: '+s.biz.ingr+' | سطح آزمایشگاه: '+s.biz.lab,[['🧪 بپز',()=>act('cook')],['🏭 ارتقا '+(s.biz.up||''),()=>act('lab')]]],
+  1:()=>['مواد اولیه، هر بسته ۵۰۰ دلار',[['🧂 بخر',()=>act('buy')]]],
+  2:()=>['پول کثیف: '+s.dirty+' (ون می‌بره کارواش)',[['🧼 بار بزن و بشور',()=>drive(spot(21),spot(2),'💰 پول کثیف',()=>act('wash'))]]],
+  3:()=>['محصول: '+s.goods+' | خطر پلیس: '+s.biz.heat+'٪',[['🚚 بفرست با ون',()=>s.goods?drive(spot(3),[19.25,13.5],'📦 بار',()=>act('sell')):say('محصولی نداری')]]],
+  4:()=>['وکیل یک ساعته: جریمه نصف و بدون زندان',[['⚖️ استخدام ۲۰۰۰',()=>act('lawyer')]]],
+  10:()=>['توجه پلیس: '+s.biz.heat+'٪',[['👮 رشوه ۵۰۰',()=>act('cop0')],['👮 رشوه ۲۵۰۰',()=>act('cop1')]]],
+  21:()=>['جایزه‌ی روزانه و لول '+s.biz.level,[['🎁 بگیر',()=>act('daily')]]],
+  23:()=>['فروشگاه: مواد، آزمایشگاه: پخت، انبار: فروش، کارواش: شست‌وشو. بازار: '+s.biz.market,[['باشه',()=>{}]]]
+};
+use=i=>{const f=s&&menu[i];if(!f)return popup(names[i],'این‌جا هنوز راه نیفتاده.',[['باشه',()=>{}]]);const[text,btns]=f();popup(names[i],text,btns)};
+const oldNet=net;net=m=>{oldNet(m);if(m.t!='state'||!m.biz)return;s=m;got=Date.now();if(m.note){say(m.note);
+  if(m.note.includes('🚔')){cop=W(H[6],[[me3.u+5,me3.v],[me3.u+.5,me3.v]],{once:1,sp:4,label:'🚔 پلیس'});setTimeout(()=>cop=0,5000)}}};
+const sign=(i,text)=>{const[x,y]=xy(...spot(i));g.font='bold 24px Arad,Tahoma';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#122236';g.strokeText(text,x,y-150);g.fillStyle='#fff';g.fillText(text,x,y-150)};
+// دود آزمایشگاه یا کف کارواش
+const puffs=(i,t,col)=>{const[x,y]=xy(...spot(i));g.fillStyle=col;for(let k=0;k<6;k++){const p=(t/1400+k/6)%1;g.beginPath();g.arc(x+Math.sin(k*2+t/500)*30,y-40-p*90,6+p*14,0,7);g.fill()}};
+const oldFrame=frame;frame=t=>{oldFrame(t);if(!me3)return;const dt=Math.min(.05,(t-prev)/1000);prev=t;
+  if(left('cook')){puffs(0,t,'#9fe8ff66');sign(0,'🧪 '+clock(left('cook')))}
+  if(left('wash')){puffs(2,t,'#ffffffaa');sign(2,'🧼 '+clock(left('wash')))}
+  if(left('jail'))sign(10,'⛓ '+clock(left('jail')));
+  if(van){const v=van;step(v,dt);const[x,y]=xy(v.u,v.v);if(!Q.size){px=c.width/2-x*z;py=c.height/2-y*z;fit()}const im=v.spr[v.du+v.dv<0?1:0],h=im.height*110/im.width;
+    g.save();g.translate(x,y);if(v.du-v.dv<0)g.scale(-1,1);g.drawImage(im,-55,-h*.75,110,h);g.restore();g.font='bold 20px Arad,Tahoma';g.textAlign='center';g.fillStyle='#fff';g.fillText(v.label,x,y-h)}
+  if(cop){const moving=step(cop,dt);drawMan(cop,moving,t)}
+};
+// وقتی تایمر تموم شد نتیجه رو از سرور بگیر
+let busy=0;setInterval(()=>{const now=left('cook')||left('wash')||left('jail');if(busy&&(!left('cook')||!left('wash')))act('get');busy=now},3000);
 })();
 </script>`;
