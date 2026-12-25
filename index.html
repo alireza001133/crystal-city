@@ -1,0 +1,60 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#23405c"><link rel="manifest" href="manifest.json"><title>کریستال سیتی</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Vazirmatn,Tahoma,sans-serif}
+body{background:#1b3048;color:#fff;max-width:480px;margin:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:2;background:#23405c;padding:8px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;border-bottom:3px solid #122236}
+#bar{width:100%;height:8px;background:#122236;border-radius:4px}#bar i{display:block;height:100%;background:#f5c33b;border-radius:4px}
+#map{position:relative;direction:ltr}#map img{width:100%;display:block}
+#map button{position:absolute;background:none;border:0;border-radius:12px;cursor:pointer}
+#map button:active,#map button:focus-visible{background:#fff4;outline:2px solid #fff}
+nav{position:sticky;bottom:0;display:flex;background:#23405c}
+nav button{flex:1;padding:14px 2px;border:0;background:none;color:#fff;font-size:14px}
+nav button.on{background:#35608a}nav button.lock{opacity:.45}
+#msg{position:fixed;bottom:64px;left:12px;right:12px;max-width:456px;margin:auto;background:#122236ee;padding:12px;border-radius:12px;text-align:center}
+#msg:empty{display:none}
+</style></head><body>
+<header><b id="lv"></b><span id="st"></span><div id="bar"><i></i></div></header>
+<main id="map"><img alt="نقشه"></main><div id="msg" role="status"></div><nav></nav>
+<script>
+const W=672,TOP=[250,243,255,266];
+const Z=[['آزمایشگاه',1],['خلاف و باند',5],['کازینو',10],['مرکز',15]];
+// [x1,y1,x2,y2,کار]  مختصات روی عکس اصلی
+const H=[
+[[0,430,440,830,'cook'],[20,1265,126,1362,'cook'],[0,820,275,1080,'sell'],[420,690,670,930,'wash'],[100,1100,630,1262,'انبار'],[455,260,672,540,'دفتر وکیل'],[428,1265,532,1362,'پخت سریع'],[548,1265,656,1362,'استخدام']],
+[[320,250,650,520,'دفتر مرکزی'],[30,400,310,640,'دیتابیس (فقط ادمین)'],[310,520,660,760,'فروشگاه ویژه'],[20,660,290,890,'کمکی‌ها'],[230,780,520,1000,'انتقال پول'],[10,920,230,1165,'عضویت'],[440,960,660,1165,'پشتیبانی'],[230,1110,440,1280,'راهنما'],[20,1300,205,1365,'پنل ادمین (فقط ادمین)']],
+[[110,260,660,500,'سرقت قطار'],[40,500,500,800,'مقر باند'],[380,700,660,950,'اسلحه‌خانه'],[0,820,330,1100,'گاراژ'],[350,990,660,1260,'دزدی از بازیکنان'],[0,1140,330,1340,'پاسگاه']],
+[[0,280,330,570,'کازینو'],[370,310,660,690,'گردونه'],[60,580,430,830,'ترید'],[380,710,660,960,'دوئل'],[0,850,370,1150,'خانواده'],[370,1000,660,1240,'کاباره']]];
+let s={xp:0,money:500,goods:0,dirty:0},z=0;
+try{s=Object.assign(s,JSON.parse(localStorage.getItem('save')))}catch(e){}
+const $=q=>document.querySelector(q),level=()=>1+Math.floor(s.xp/100);
+let t;function say(m){$('#msg').textContent=m;clearTimeout(t);t=setTimeout(()=>$('#msg').textContent='',2500)}
+function act(a){
+ const old=level();
+ if(a=='cook'){if(s.money<100)return say('برای پخت ۱۰۰ دلار لازمه');s.money-=100;s.goods+=10;s.xp+=25;say('۱۰ واحد جنس آماده شد')}
+ else if(a=='sell'){if(!s.goods)return say('جنسی نداری، اول پخت کن');s.dirty+=s.goods*25;s.xp+=25;say('فروختی؛ حالا پول رو بشور');s.goods=0}
+ else if(a=='wash'){if(!s.dirty)return say('پول کثیف نداری');const c=Math.floor(s.dirty*.8);s.money+=c;s.dirty=0;s.xp+=10;say(c.toLocaleString('fa')+' دلار تمیز شد')}
+ else return say(a+': به‌زودی');
+ if(level()>old)say('رسیدی به لول '+level().toLocaleString('fa'));
+ draw()}
+function draw(){
+ const n=v=>v.toLocaleString('fa');
+ $('#lv').textContent='لول '+n(level());
+ $('#st').textContent=`💵 ${n(s.money)}  📦 ${n(s.goods)}  💰 ${n(s.dirty)}`;
+ $('#bar i').style.width=s.xp%100+'%';
+ $('nav').innerHTML='';
+ Z.forEach(([name,need],i)=>{const b=document.createElement('button'),lock=level()<need;
+  b.textContent=lock?'🔒 '+name:name;b.className=(i==z?'on':'')+(lock?' lock':'');
+  b.onclick=()=>{if(lock)return say(name+' در لول '+n(need)+' باز می‌شه');z=i;draw();scrollTo(0,0)};$('nav').append(b)});
+ const b=document.createElement('button');b.textContent='تست +۵ لول';b.onclick=()=>{s.xp+=500;draw()};$('nav').append(b);
+ const m=$('#map'),h=1383-TOP[z];m.querySelectorAll('button').forEach(e=>e.remove());
+ m.querySelector('img').src=`img/m${z}.jpg`;
+ H[z].forEach(([x1,y1,x2,y2,a])=>{const e=document.createElement('button');
+  e.style.cssText=`left:${x1/W*100}%;top:${(y1-TOP[z])/h*100}%;width:${(x2-x1)/W*100}%;height:${(y2-y1)/h*100}%`;
+  e.setAttribute('aria-label',a);e.onclick=()=>act(a);m.append(e)});
+ try{localStorage.setItem('save',JSON.stringify(s))}catch(e){}
+}
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
