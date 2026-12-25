@@ -2,15 +2,27 @@
 import { DurableObject } from 'cloudflare:workers';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import HTML from './index.html';
+import { biz, UI } from './biz.js';
+
+const ICONS = {
+  '/icon192.png': 'iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADR0lEQVR4nO3csa1kRQBEURaRySZACBvIpoBHGHgkRkgYSBggYPk187qqdU4C0691q8359PnL1+/go74/fQC2CYiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICI/HD6AE/48ddfjvzubz/9fOR3n+QFIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIicn9Ap/4k+uxPP+b+gHirywM6/gYcP8C7XR4Q73ZzQCXrLznGm9wcEA+4NqCq3Vcd5rWuDYhn3BlQ4eILj/QSdwbEYy4MqHbrtQdLXBgQT7otoPKVlx/vA24LiIddFdDEvicO+e2uCojn3RPQ0LKHjvqf7gmIIy4JaG7Tcwf+J5cExCk3BDS65tFj/8UNAXHQfEDTO54+/B/mA+Ks7YAuWPD6J2wHxHHDAa1v90/THzIcEA1WA5pe7d/tfs5qQJSYDGh3r/9i9KMmA6LHXkCjS/0Wi5+2FxBVxgJa3Oj/MveBYwHRZimguXV+zNZnLgVEoZmAtnYZGvrYmYDotBHQ0CJfZeWTNwKi1kBAK1t8uYkPHwiIZu0BTazwffo/vz0gylUH1L+/B5RfQnVA9OsNqHx5T2q+it6AmFAaUPPmjqi9kNKAWNEYUO3azuq8lsaAGFIXUOfOShReTl1AbOkKqHBhbdquqCsg5hQF1LatWlUXVRQQi1oCqlpVv57ragmIURUB9expSMmlVQTErvMBlSxpUcPVnQ+IaYcDatjQtOMX6AUicjKg4+u5w9lr9AIRORaQ5+eFDl6mF4jImYA8Py936kq9QEQOBOT5eZMjF+sFIvLp85evp8/AMC8QEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQkd8BhBNpc896UZIAAAAASUVORK5CYII=',
+  '/icon512.png': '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'
+};
+const MANIFEST = "{\"name\": \"کریستال سیتی\", \"short_name\": \"کریستال سیتی\", \"start_url\": \"./\", \"display\": \"standalone\", \"orientation\": \"portrait\", \"background_color\": \"#23405c\", \"theme_color\": \"#23405c\", \"icons\": [{\"src\": \"icon192.png\", \"sizes\": \"192x192\", \"type\": \"image/png\"}, {\"src\": \"icon512.png\", \"sizes\": \"512x512\", \"type\": \"image/png\"}]}";
+const reply = (body, type) => new Response(body, { headers: { 'content-type': type } });
 
 export default {
   async fetch(request, env) {
     try {
-      if (new URL(request.url).pathname !== '/ws') return await env.ASSETS.fetch(request);
+      const path = new URL(request.url).pathname;
+      if (path === '/') return reply(HTML + UI, 'text/html; charset=utf-8');
+      if (path === '/manifest.json') return reply(MANIFEST, 'application/manifest+json');
+      if (ICONS[path]) return reply(Buffer.from(ICONS[path], 'base64'), 'image/png');
+      if (path !== '/ws') return new Response('404', { status: 404 });
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
       return await env.CITY.get(env.CITY.idFromName('city')).fetch(request); // یک شهر مشترک برای همه
     } catch (e) {
-      // متن خطا رو نشون می‌ده تا بشه عیب‌یابی کرد
       return new Response('ERROR: ' + (e?.stack || e), { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
   }
@@ -20,6 +32,7 @@ export class City extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.run('CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,pw TEXT,av INT,col INT,money INT DEFAULT 500,goods INT DEFAULT 0,dirty INT DEFAULT 0,spouse TEXT)');
+    try { this.run('ALTER TABLE users ADD COLUMN biz TEXT'); } catch {} // حساب‌های قبلی می‌مونن
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
   run(q, ...a) { return this.ctx.storage.sql.exec(q, ...a).toArray(); }
@@ -45,7 +58,6 @@ export class City extends DurableObject {
   send(n, m) { const o = this.online().get(n); if (o) this.post(o.ws, m); }
   everyone(m, skip) { for (const [n, o] of this.online()) if (n !== skip) this.post(o.ws, m); }
   public(p) { const r = this.row(p.n); return { n: p.n, av: r.av, col: r.col, sp: r.spouse, u: p.u, v: p.v }; }
-  state(n) { const r = this.row(n); this.send(n, { t: 'state', money: r.money, goods: r.goods, dirty: r.dirty, spouse: r.spouse }); }
   info(n) { const o = this.online().get(n); if (o) this.everyone({ t: 'player', p: this.public(o.p) }); }
 
   login(m) {
@@ -108,15 +120,12 @@ export class City extends DurableObject {
     } else if (t === 'chat') {
       const s = String(m.s ?? '').trim().slice(0, 120);
       if (s && now - p.chat > 1000) { p.chat = now; save(); this.everyone({ t: 'chat', n: me, s }); }
+    } else if (t === 'biz') {
+      this.deal(me, String(m.a));
     } else if (t === 'do') {
-      if (m.a === 0 && r.money >= 100) this.run('UPDATE users SET money=money-100,goods=goods+10 WHERE name=?', me);
-      else if (m.a === 1) this.run('UPDATE users SET dirty=dirty+goods*25,goods=0 WHERE name=?', me);
-      else if (m.a === 2) this.run('UPDATE users SET money=money+dirty*8/10,dirty=0 WHERE name=?', me);
-      this.state(me);
-    } else if (t === 'sale' && r.goods > 0 && now - p.sale > 2000) {
-      p.sale = now; save();
-      this.run('UPDATE users SET goods=goods-1,dirty=dirty+25 WHERE name=?', me);
-      this.state(me);
+      this.deal(me, ['buy', 'sell', 'wash'][m.a] ?? 'get');
+    } else if (t === 'sale') {
+      if (now - p.sale > 2000) { p.sale = now; save(); this.deal(me, 'sell', true); }
     } else {
       const o = String(m.n ?? ''), q = this.row(o), other = this.online().get(o);
       if (!q || o === me || !other) return;
@@ -142,3 +151,5 @@ export class City extends DurableObject {
     }
   }
 }
+
+Object.assign(City.prototype, biz);
