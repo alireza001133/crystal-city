@@ -49,7 +49,7 @@ function draw(){
   b.onclick=()=>{if(lock)return say(name+' در لول '+n(need)+' باز می‌شه');z=i;draw();scrollTo(0,0)};$('nav').append(b)});
  const b=document.createElement('button');b.textContent='تست +۵ لول';b.onclick=()=>{s.xp+=500;draw()};$('nav').append(b);
  const m=$('#map'),h=1383-TOP[z];m.querySelectorAll('button').forEach(e=>e.remove());
- m.querySelector('img').src=`img/m${z}.jpg`;
+ m.querySelector('img').src=`m${z}.jpg`;
  H[z].forEach(([x1,y1,x2,y2,a])=>{const e=document.createElement('button');
   e.style.cssText=`left:${x1/W*100}%;top:${(y1-TOP[z])/h*100}%;width:${(x2-x1)/W*100}%;height:${(y2-y1)/h*100}%`;
   e.setAttribute('aria-label',a);e.onclick=()=>act(a);m.append(e)});
