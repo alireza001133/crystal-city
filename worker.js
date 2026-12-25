@@ -4,10 +4,15 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
 export default {
-  fetch(request, env) {
-    if (new URL(request.url).pathname !== '/ws') return new Response('404', { status: 404 });
-    if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
-    return env.CITY.get(env.CITY.idFromName('city')).fetch(request); // یک شهر مشترک برای همه
+  async fetch(request, env) {
+    try {
+      if (new URL(request.url).pathname !== '/ws') return await env.ASSETS.fetch(request);
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
+      return await env.CITY.get(env.CITY.idFromName('city')).fetch(request); // یک شهر مشترک برای همه
+    } catch (e) {
+      // متن خطا رو نشون می‌ده تا بشه عیب‌یابی کرد
+      return new Response('ERROR: ' + (e?.stack || e), { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
   }
 };
 
