@@ -1,5 +1,6 @@
 // کارمندها، ماموریت‌ها، کازینو، گردونه، وام، دزدی و رتبه‌بندی
-const EMP={cook:[6000,150,6],seller:[18000,400,4],guard:[12000,300,4]};
+// قیمت پایه، حقوق ساعتی هر لول
+const EMP={cook:[6000,150,'آشپز'],seller:[18000,400,'فروشنده'],guard:[12000,300,'نگهبان']}, MAX=18;
 const MIS={buy:[2,300,'خرید'],cook:[2,500,'پخت'],sell:[3,800,'فروش'],wash:[1,700,'شست‌وشو'],bribe:[1,400,'رشوه'],daily:[1,500,'جایزه روزانه']};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 
@@ -14,7 +15,11 @@ export function extend(biz){
     if (h>=1) {
       b.empAt=now;
       const wage=h*Object.entries(b.emp).reduce((t,[k,c])=>t+EMP[k][1]*c,0);
-      if (wage<=r.money) { r.money-=wage; r.goods+=4*h*(b.emp.cook||0); r.dirty+=1200*h*(b.emp.seller||0); }
+      if (wage && wage<=r.money) {
+        const units=4*h*(b.emp.cook||0), cash=1200*h*(b.emp.seller||0);
+        r.money-=wage; r.goods+=units; r.dirty+=cash;
+        (b.news??=[]).push('🤝 کارمندها: '+units+' محصول و '+cash+' دلار کثیف، حقوق '+wage);
+      } else if (wage) (b.news??=[]).push('⚠️ پول حقوق کارمندها رو نداشتی');
     }
     return x;
   };
@@ -25,8 +30,8 @@ export function extend(biz){
     const pay=p=>r.money>=p ? (r.money-=p, true) : (note='❌ پول تمیز کافی نداری', false);
     const [kind,arg]=a.split(':');
     if (kind==='hire' && EMP[arg]) {
-      const c=b.emp[arg]||0, [price,,max]=EMP[arg];
-      if (c>=max) note='ظرفیت پره'; else if (pay(Math.floor(price*(1+.5*c)))) { b.emp[arg]=c+1; note='🤝 استخدام شد'; }
+      const c=b.emp[arg]||0, [price,,name]=EMP[arg], cost=Math.floor(price*1.3**c);
+      if (c>=MAX) note=name+' به آخرین لول رسیده'; else if (pay(cost)) { b.emp[arg]=c+1; note='🤝 '+name+' رفت لول '+(c+1); }
     } else if (kind==='bet' && ['1000','5000','20000'].includes(arg)) {
       if (b.jail>now) note='⛓ توی زندانی'; else if (pay(+arg)) { if (rnd(1,100)<=45) { r.money+=2*arg; note='🎰 بردی '+2*arg; } else note='🎰 باختی'; }
     } else if (kind==='wheel') {
@@ -44,7 +49,7 @@ export function extend(biz){
         if (y.r.money<3000 || now<(y.b.shield||0)) note='الان نمی‌شه ازش دزدید';
         else {
           b.stole=now;
-          if (rnd(1,100)<=45-4*(y.b.emp.guard||0)) {
+          if (rnd(1,100)<=45-2*(y.b.emp.guard||0)) {
             const got=Math.min(15000,Math.floor(y.r.money*rnd(8,15)/100));
             r.money+=got; y.r.money-=got; y.b.shield=now+1800; note='🥷 '+got+' دلار زدی';
             this.store(arg,y); this.state(arg,'🥷 '+n+' ازت دزدی کرد: '+got);
@@ -81,12 +86,18 @@ const ex={
   21:['بانک: جایزه روزانه و وام با سود ۱۰٪',[['🎁 جایزه روزانه','daily'],['🏦 وام ۱۰٬۰۰۰','loan'],['💳 تسویه بدهی','repay']]],
   19:['ثروتمندترین‌های شهر',[['🏆 رتبه‌بندی','top']]]
 };
+let emp={},open18=false;
+const HQ=[['cook','🧑‍🍳 آشپز',6000,150,l=>4*l+' محصول در ساعت'],['seller','🕴️ فروشنده',18000,400,l=>(1200*l).toLocaleString('fa')+' دلار در ساعت'],['guard','🛡️ نگهبان',12000,300,l=>'خطر پلیس '+2*l+'٪ کمتر']];
+const hq=()=>{popup('دفتر مرکزی','حقوق ساعتی از پول تمیز کم می‌شه',HQ.map(([k,label,price,wage,out])=>{const l=emp[k]||0,n=String.fromCharCode(10);
+  return[label+'  لول '+l+'/18'+n+out(l)+(l<18?' ← '+out(l+1)+n+'ارتقا: '+Math.floor(price*1.3**l).toLocaleString('fa')+' | حقوق: '+(wage*(l+1)).toLocaleString('fa'):n+'⭐ آخرین لول'),()=>{open18=true;act('hire:'+k)}]}).concat([['🎯 ماموریت‌های امروز',()=>act('mis')]]));
+  document.querySelectorAll('#sheet section button').forEach(e=>{e.style.gridColumn='1/-1';const im=e.querySelector('img');if(im){im.style.height='58px'}})};
 const prev=use;use=i=>{
+  if(i==18)return hq();
   if(i==9){const who=Object.keys(others).slice(0,6);return popup(names[i],who.length?'از کی می‌دزدی؟':'بازیکن دیگه‌ای آنلاین نیست',who.map(n=>['🥷 '+n,()=>act('steal:'+n)]))}
   if(!ex[i])return prev(i);
   popup(names[i],ex[i][0],ex[i][1].map(([l,a])=>[l,()=>act(a)]))};
-const oldNet=net;net=m=>{oldNet(m);const n=m.note||'';if(n.startsWith('🏆')||n.startsWith('🎯 خرید'))popup(n.startsWith('🏆')?'رتبه‌بندی':'ماموریت‌ها',n.slice(2).split(' | ').join(String.fromCharCode(10)),[]);};
-document.head.insertAdjacentHTML('beforeend','<style>#sheet div{white-space:pre-line}</style>');
+const oldNet=net;net=m=>{if(m.biz&&m.biz.emp)emp=m.biz.emp;oldNet(m);if(open18&&m.t=='state'){open18=false;hq()}const n=m.note||'';if(n.startsWith('🏆')||n.startsWith('🎯 خرید'))popup(n.startsWith('🏆')?'رتبه‌بندی':'ماموریت‌ها',n.slice(2).split(' | ').join(String.fromCharCode(10)),[]);};
+document.head.insertAdjacentHTML('beforeend','<style>#sheet div,#sheet button{white-space:pre-line}</style>');
 // تابلوی بالای ساختمون‌ها
 const SIGNS={0:'🧪 آزمایشگاه',1:'🛒 فروشگاه',3:'📦 انبار',4:'⚖️ وکیل',5:'🍔 غذا و سیگار',6:'🏠 پناهگاه',8:'🚗 ماشین',9:'🥷 دزدی',10:'👮 پلیس',13:'🎡 گردونه',18:'🤝 استخدام',19:'🏆 رتبه',21:'🏦 بانک',22:'🛠 مدیریت',23:'❓ راهنما'};
 const oldFrame=frame;frame=t=>{oldFrame(t);g.font='bold 19px Arad,Tahoma';g.textAlign='center';g.textBaseline='middle';

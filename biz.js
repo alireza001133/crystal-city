@@ -8,6 +8,7 @@ const market=()=>{const x=(Math.floor(Date.now()/3600000)*7919%100)/100;return x
 
 import { ICONS } from './icons.js';
 import { ART } from './art.js';
+import { SKIN } from './pack.js';
 import { extendAdmin, AUI } from './admin.js';
 import { extendVeh, VUI } from './veh.js';
 import { extend, XUI } from './extra.js';
@@ -30,7 +31,7 @@ export const biz = {
     const x=this.load(n); if (x.b.news) { note=[note,...x.b.news].filter(Boolean).join(' | '); delete x.b.news; } this.store(n,x);
     const {r,b,now}=x, left=t=>Math.max(0,t-now);
     this.send(n,{t:'state',money:r.money,goods:r.goods,dirty:r.dirty,spouse:r.spouse,note,
-      biz:{vip:!!b.vip,cars:b.cars||['motor'],food:Math.round(b.food),energy:Math.round(b.energy),mood:Math.round(b.mood),health:Math.round(b.health),cigs:b.cigs,ingr:b.ingr,heat:b.heat,lab:b.lab,level:level(b.rep),market:market()[1],cook:left(b.cook),wash:left(b.wash),jail:left(b.jail),lawyer:left(b.lawyer),up:UPGRADE[b.lab-1]||0}});
+      biz:{emp:b.emp||{},vip:!!b.vip,cars:b.cars||['motor'],food:Math.round(b.food),energy:Math.round(b.energy),mood:Math.round(b.mood),health:Math.round(b.health),cigs:b.cigs,ingr:b.ingr,heat:b.heat,lab:b.lab,level:level(b.rep),market:market()[1],cook:left(b.cook),wash:left(b.wash),jail:left(b.jail),lawyer:left(b.lawyer),up:UPGRADE[b.lab-1]||0}});
   },
   deal(n, a, street) {
     const x=this.load(n), {r,b,now}=x;
@@ -57,7 +58,7 @@ export const biz = {
     else if (a==='sell') {
       if (!r.goods) note='❌ محصولی نداری';
       else if (street) { sell(1); b.heat=Math.min(100,b.heat+1); }
-      else if (rnd(1,100)<=Math.max(2,Math.min(90,5+b.heat-4*(b.emp?.guard||0)))) {
+      else if (rnd(1,100)<=Math.max(2,Math.min(90,5+b.heat-2*(b.emp?.guard||0)))) {
         const law=b.lawyer>now;
         r.money-=Math.min(r.money,law?5000:10000);
         r.dirty-=Math.floor(r.dirty*(law?15:30)/100);
@@ -154,4 +155,4 @@ let busy=0;setInterval(()=>{if(s&&Date.now()-got>60000)act('get');const now=left
 extend(biz);
 extendVeh(biz);
 extendAdmin(biz);
-export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI + ART + VUI + AUI;
+export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI + ART + VUI + AUI + SKIN;

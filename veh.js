@@ -24,7 +24,7 @@ export function extendVeh(biz){
       const [,, cap, cr]=CARS[car], [name,mult,dr]=DEALERS[d], units=Math.min(r.goods,cap);
       if (b.jail>now) note='⛓ توی زندانی';
       else if (!units) note='❌ محصولی نداری';
-      else if (rnd(1,100)<=Math.max(2,Math.min(90,5+b.heat+cr+dr-4*(b.emp?.guard||0)))) {
+      else if (rnd(1,100)<=Math.max(2,Math.min(90,5+b.heat+cr+dr-2*(b.emp?.guard||0)))) {
         const law=b.lawyer>now, fine=Math.min(r.money,law?3000:6000);
         r.money-=fine; r.goods-=units; b.heat=Math.min(100,Math.floor(b.heat/2)+10);
         note='🚔 گیر افتادی: '+units+' واحد ضبط شد، '+fine+' دلار جریمه';
