@@ -48,7 +48,7 @@ const act=a=>tx({t:'biz',a});
 let mine=['motor'],goods=0,car=0,img=[new Image(),new Image()],prev=0;
 const spot=i=>{const d=i/6|0,n=i%6;return[[0,10,0,10][d]+2+n%3*3,[0,0,7,7][d]+2.2+(n/3|0)*2.7]};
 const go=(c,d)=>{if(car)return say('ماشین توی راهه، صبر کن');img[0].src=PIC[c];img[1].src=REAR[c];const a=spot(3);
-  car=W(C[5],[[a[0],7],[20,7],[20,14],[19,13.6]],{once:1,sp:c=='motor'?4.5:3.2,done:()=>{car=0;act('ship:'+c+':'+d)}});car.u=a[0];car.v=a[1]};
+  car=W(C[5],[[a[0],7],[20,7],[20,14],[19,13.6]],{once:1,sp:c=='motor'?4.5:3.2,done:()=>car=0});car.u=a[0];car.v=a[1];setTimeout(()=>car=0,15000);act('ship:'+c+':'+d)};
 const dealers=c=>popup('کدوم دیلر؟','قیمت بالاتر، خطر بیشتر',DEALERS.map((d,i)=>[d[0]+' ×'+d[1]+' | خطر '+d[2]+'٪',()=>go(c,i),'d'+i]));
 const prev_use=use;use=i=>{
   if(i==3){if(!goods)return say('محصولی برای فروش نداری');return popup('انبار: '+goods+' محصول','با کدوم ماشین؟',mine.map(c=>[CARS[c][0]+' | '+CARS[c][2]+' تا',()=>dealers(c),c]))}

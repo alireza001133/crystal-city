@@ -9,6 +9,7 @@ const market=()=>{const x=(Math.floor(Date.now()/3600000)*7919%100)/100;return x
 import { ICONS } from './icons.js';
 import { ART } from './art.js';
 import { SKIN } from './pack.js';
+import { MENU } from './menu.js';
 import { extendAdmin, AUI } from './admin.js';
 import { extendVeh, VUI } from './veh.js';
 import { extend, XUI } from './extra.js';
@@ -134,7 +135,7 @@ const spin=note=>{const won=parseInt(note.split(': ')[1]),i=PRIZES.indexOf(won),
   b.innerHTML='<div style="font-size:30px">▼</div><div style="position:relative;width:230px;height:230px;margin:auto;border-radius:50%;border:6px solid #f5c33b;transition:transform 3.5s cubic-bezier(.2,.8,.2,1);background:conic-gradient('+colors.map((c,k)=>c+' '+k*60+'deg '+(k+1)*60+'deg').join(',')+')">'+PRIZES.map((p,k)=>'<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate('+(k*60+30)+'deg) translateY(-78px)">'+p+'</span>').join('')+'</div><div></div>';
   const w=b.children[1];requestAnimationFrame(()=>requestAnimationFrame(()=>w.style.transform='rotate('+(1800-(i*60+30))+'deg)'));
   setTimeout(()=>b.children[2].textContent=won?'🎉 '+won+' دلار بردی!':'😅 این بار پوچ',3600)};
-const oldNet=net;net=m=>{oldNet(m);if(m.t!='state'||!m.biz)return;s=m;got=Date.now();hud();if(m.note){if(m.note.startsWith('🎡 جایزه'))spin(m.note);else if(!m.note.startsWith('🏆')&&!m.note.startsWith('🎯 خرید'))card(m.note);
+const oldNet=net;net=m=>{oldNet(m);if(m.t!='state'||!m.biz)return;s=m;got=Date.now();hud();if(m.note){if(m.note.startsWith('🎡 جایزه'))spin(m.note);else if(!m.note.startsWith('🏆')&&!m.note.startsWith('🎯 خرید'))say(m.note);
   if(m.note.includes('🚔')){cop=W(H[6],[[me3.u+5,me3.v],[me3.u+.5,me3.v]],{once:1,sp:4,label:'🚔 پلیس'});setTimeout(()=>cop=0,5000)}}};
 const sign=(i,text)=>{const[x,y]=xy(...spot(i));g.font='bold 24px Arad,Tahoma';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#122236';g.strokeText(text,x,y-150);g.fillStyle='#fff';g.fillText(text,x,y-150)};
 // دود آزمایشگاه یا کف کارواش
@@ -155,4 +156,4 @@ let busy=0;setInterval(()=>{if(s&&Date.now()-got>60000)act('get');const now=left
 extend(biz);
 extendVeh(biz);
 extendAdmin(biz);
-export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI + ART + VUI + AUI + SKIN;
+export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI + ART + VUI + AUI + SKIN + MENU;
