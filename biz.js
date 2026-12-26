@@ -7,6 +7,9 @@ const level=xp=>Math.floor((Math.floor(Math.sqrt(1600+12*xp))-40)/6)+1;
 const market=()=>{const x=(Math.floor(Date.now()/3600000)*7919%100)/100;return x<.15?[.6,'📉 سقوط']:x<.65?[1,'😐 عادی']:x<.9?[1.3,'📈 رونق']:[1.6,'🔥 داغ']};
 
 import { ICONS } from './icons.js';
+import { ART } from './art.js';
+import { extendAdmin, AUI } from './admin.js';
+import { extendVeh, VUI } from './veh.js';
 import { extend, XUI } from './extra.js';
 // غذا: قیمت، سیری، انرژی، روحیه، سلامت | سیگار: قیمت بسته، تعداد، روحیه، آسیب
 const FOOD={nanpanir:[50,15,2,0,0],sandwich:[200,25,0,2,0],falafel:[250,28,0,4,0],pizza:[1200,45,0,8,0],kebab:[2000,55,8,10,0],tea:[60,1,8,2,0],coffee:[200,0,18,3,0]};
@@ -18,16 +21,16 @@ export const biz = {
     const r=this.row(n), now=Math.floor(Date.now()/1000);
     const b={ingr:0,heat:0,cook:0,yield:0,jail:0,lawyer:0,wash:0,out:0,lab:1,rep:0,daily:0,streak:0,food:70,energy:80,mood:60,health:100,at:now,cigs:0,cig:'bahman',sleep:0,shower:0,...JSON.parse(r.biz||'{}')};
     const h=(now-b.at)/3600; b.at=now; b.health+=(b.food>0?1:-2)*h; b.food-=3*h; b.energy-=2*h; b.mood-=1.5*h; clamp(b);
-    if (b.cook && b.cook<=now) { r.goods+=b.yield; b.cook=0; }
-    if (b.wash && b.wash<=now) { r.money+=b.out; b.wash=0; }
+    if (b.cook && b.cook<=now) { r.goods+=b.yield; b.cook=0; (b.news??=[]).push('🧪 پخت تموم شد: '+b.yield+' واحد برداشت شد'); }
+    if (b.wash && b.wash<=now) { r.money+=b.out; b.wash=0; (b.news??=[]).push('🧼 شست‌وشو تموم شد: '+b.out+' دلار تمیز گرفتی'); }
     return {r,b,now};
   },
   store(n,{r,b}) { this.run('UPDATE users SET money=?,goods=?,dirty=?,biz=? WHERE name=?',r.money,r.goods,r.dirty,JSON.stringify(b),n); },
   state(n, note) {
-    const x=this.load(n); this.store(n,x);
+    const x=this.load(n); if (x.b.news) { note=[note,...x.b.news].filter(Boolean).join(' | '); delete x.b.news; } this.store(n,x);
     const {r,b,now}=x, left=t=>Math.max(0,t-now);
     this.send(n,{t:'state',money:r.money,goods:r.goods,dirty:r.dirty,spouse:r.spouse,note,
-      biz:{food:Math.round(b.food),energy:Math.round(b.energy),mood:Math.round(b.mood),health:Math.round(b.health),cigs:b.cigs,ingr:b.ingr,heat:b.heat,lab:b.lab,level:level(b.rep),market:market()[1],cook:left(b.cook),wash:left(b.wash),jail:left(b.jail),lawyer:left(b.lawyer),up:UPGRADE[b.lab-1]||0}});
+      biz:{vip:!!b.vip,cars:b.cars||['motor'],food:Math.round(b.food),energy:Math.round(b.energy),mood:Math.round(b.mood),health:Math.round(b.health),cigs:b.cigs,ingr:b.ingr,heat:b.heat,lab:b.lab,level:level(b.rep),market:market()[1],cook:left(b.cook),wash:left(b.wash),jail:left(b.jail),lawyer:left(b.lawyer),up:UPGRADE[b.lab-1]||0}});
   },
   deal(n, a, street) {
     const x=this.load(n), {r,b,now}=x;
@@ -121,7 +124,16 @@ popup=(title,text,btns)=>{sheet.innerHTML='';const add=(tag,t)=>{const e=documen
 // آمار بالای صفحه
 hud=()=>{const z=s?s.biz:{},items=[['💵 پول',st.money],['💰 کثیف',st.dirty],['📦 محصول',st.goods],['🧂 مواد',z.ingr],['🚨 پلیس',z.heat+'٪'],['⭐ لول',z.level],['🍗 سیری',z.food],['⚡ انرژی',z.energy],['😊 روحیه',z.mood],['❤️ سلامت',z.health]];
   const ic=['money','dirty','goods','ingr','police'];$('hud').innerHTML=items.map(([k,v],i)=>'<span>'+(PIC[ic[i]]?'<img height=18 src='+PIC[ic[i]]+'><br>'+k.slice(k.indexOf(' ')+1):k)+'<br><b>'+(typeof v=='number'?v.toLocaleString('fa'):s?v:'-')+'</b></span>').join('')};
-const oldNet=net;net=m=>{oldNet(m);if(m.t!='state'||!m.biz)return;s=m;got=Date.now();hud();if(m.note){say(m.note);
+// کارت اعلام نتیجه و گردونه‌ی چرخان
+document.head.insertAdjacentHTML('beforeend','<style>.card{position:fixed;left:24px;right:24px;top:40%;z-index:40;background:#1b2233;border:3px solid #f5c33b;border-radius:18px;padding:18px;color:#fff;text-align:center;font:bold 18px/1.8 Arad,Tahoma;white-space:pre-line}</style>');
+let box;const card=(text,ms)=>{if(box)box.remove();box=document.createElement('div');box.className='card';box.textContent=text.split(' | ').join(String.fromCharCode(10));box.onclick=()=>box.remove();document.body.append(box);const b=box;setTimeout(()=>b.remove(),ms||3500);return b};
+const PRIZES=[0,200,500,1000,2000,10000];
+const spin=note=>{const won=parseInt(note.split(': ')[1]),i=PRIZES.indexOf(won),b=card('',8000);b.style.top='22%';
+  const colors=['#e0503c','#f5c33b','#2f9e6e','#3b82c4','#8b5cc4','#e58a2e'];
+  b.innerHTML='<div style="font-size:30px">▼</div><div style="position:relative;width:230px;height:230px;margin:auto;border-radius:50%;border:6px solid #f5c33b;transition:transform 3.5s cubic-bezier(.2,.8,.2,1);background:conic-gradient('+colors.map((c,k)=>c+' '+k*60+'deg '+(k+1)*60+'deg').join(',')+')">'+PRIZES.map((p,k)=>'<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate('+(k*60+30)+'deg) translateY(-78px)">'+p+'</span>').join('')+'</div><div></div>';
+  const w=b.children[1];requestAnimationFrame(()=>requestAnimationFrame(()=>w.style.transform='rotate('+(1800-(i*60+30))+'deg)'));
+  setTimeout(()=>b.children[2].textContent=won?'🎉 '+won+' دلار بردی!':'😅 این بار پوچ',3600)};
+const oldNet=net;net=m=>{oldNet(m);if(m.t!='state'||!m.biz)return;s=m;got=Date.now();hud();if(m.note){if(m.note.startsWith('🎡 جایزه'))spin(m.note);else if(!m.note.startsWith('🏆')&&!m.note.startsWith('🎯 خرید'))card(m.note);
   if(m.note.includes('🚔')){cop=W(H[6],[[me3.u+5,me3.v],[me3.u+.5,me3.v]],{once:1,sp:4,label:'🚔 پلیس'});setTimeout(()=>cop=0,5000)}}};
 const sign=(i,text)=>{const[x,y]=xy(...spot(i));g.font='bold 24px Arad,Tahoma';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#122236';g.strokeText(text,x,y-150);g.fillStyle='#fff';g.fillText(text,x,y-150)};
 // دود آزمایشگاه یا کف کارواش
@@ -140,4 +152,6 @@ let busy=0;setInterval(()=>{if(s&&Date.now()-got>60000)act('get');const now=left
 </script>`;
 
 extend(biz);
-export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI;
+extendVeh(biz);
+extendAdmin(biz);
+export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI + ART + VUI + AUI;

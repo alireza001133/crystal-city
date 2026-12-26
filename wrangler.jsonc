@@ -1,9 +1,9 @@
 {
-  "name": "crystal-city",
+  "name": "crystal-game",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
+  "observability": { "enabled": true },
   "durable_objects": { "bindings": [{ "name": "CITY", "class_name": "City" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["City"] }]
 }

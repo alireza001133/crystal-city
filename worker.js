@@ -70,6 +70,7 @@ export class City extends DurableObject {
     const av = int(m.av, 16), col = int(m.col, 10);
     if (r) this.run('UPDATE users SET av=?,col=? WHERE name=?', av, col, n);
     else this.run('INSERT INTO users(name,salt,pw,av,col) VALUES(?,?,?,?,?)', n, salt, h.toString('hex'), av, col);
+    if (r && JSON.parse(r.biz || '{}').ban) return { err: 'این حساب مسدود شده' };
     return { n };
   }
 
@@ -111,6 +112,7 @@ export class City extends DurableObject {
 
   action(ws, p, m) {
     const me = p.n, t = m.t, r = this.row(me), now = Date.now();
+    if (me.startsWith('مهمان') && ['chat','give','propose'].includes(t)) return this.send(me, { t: 'chat', n: '🔒', s: 'برای این کار حساب بساز' });
     const save = () => ws.serializeAttachment(p);
     if (t === 'move') {
       const u = Number(m.u), v = Number(m.v);
