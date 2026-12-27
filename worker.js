@@ -117,7 +117,7 @@ export class City extends DurableObject {
     if (t === 'move') {
       const u = Number(m.u), v = Number(m.v);
       if (!Number.isFinite(u) || !Number.isFinite(v)) return;
-      p.u = Math.max(-10, Math.min(30, u)); p.v = Math.max(-10, Math.min(24, v)); save();
+      p.u = Math.max(-10, Math.min(JSON.parse(r.biz || '{}').vip ? 48 : 28.4, u)); p.v = Math.max(-10, Math.min(30, v)); save();
       this.everyone({ t: 'move', n: me, u: p.u, v: p.v }, me);
     } else if (t === 'chat') {
       const s = String(m.s ?? '').trim().slice(0, 120);

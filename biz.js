@@ -3,13 +3,15 @@ const PACK=5, PACK_PRICE=500, COOK_S=300, WASH_S=600, MIN_WASH=1000, JAIL_S=600,
 const YIELD=[10,15,22,32,45], UPGRADE=[20000,60000,150000,400000];
 const COPS=[[500,10,90],[2500,25,75],[10000,50,55]];
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const level=xp=>Math.floor((Math.floor(Math.sqrt(1600+12*xp))-40)/6)+1;
+const level=xp=>Math.floor(Math.sqrt(xp/15))+1;
 const market=()=>{const x=(Math.floor(Date.now()/3600000)*7919%100)/100;return x<.15?[.6,'📉 سقوط']:x<.65?[1,'😐 عادی']:x<.9?[1.3,'📈 رونق']:[1.6,'🔥 داغ']};
 
 import { ICONS } from './icons.js';
 import { ART } from './art.js';
 import { SKIN } from './pack.js';
 import { MENU } from './menu.js';
+import { TOWN } from './town.js';
+import { extendGame, GUI } from './game.js';
 import { extendAdmin, AUI } from './admin.js';
 import { extendVeh, VUI } from './veh.js';
 import { extend, XUI } from './extra.js';
@@ -93,19 +95,19 @@ let s,got=0,van,cop,prev=0;
 const act=a=>tx({t:'biz',a});
 const left=k=>s?Math.max(0,Math.round(s.biz[k]-(Date.now()-got)/1000)):0;
 const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
-const spot=i=>{const d=i/6|0,n=i%6;return[[0,10,0,10][d]+2+n%3*3,[0,0,7,7][d]+2.2+(n/3|0)*2.7]};
+const spot=i=>{const d=i/6|0,n=i%6;return[[0,14,0,14][d]+2.6+n%3*4.4,[0,0,11,11][d]+3+(n/3|0)*4.6]};
 const near=(x,l)=>l.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
 // ون از روی خیابون‌ها می‌ره
 const drive=(from,to,label,done)=>{
   if(van)return say('ون توی راهه، صبر کن');
-  const a=near(from[1],[0,7,14]),b=near(to[1],[0,7,14]),c=near(to[0],[0,10,20]);
+  const a=near(from[1],[0,11,22]),b=near(to[1],[0,11,22]),c=near(to[0],[0,14,28]);
   van=W(C[5],[[from[0],a],[c,a],[c,b],[to[0],b]],{once:1,sp:3.2,label,done:()=>{van=0;done()}});
 };
 const menu={
   0:()=>['مواد: '+s.biz.ingr+' | سطح آزمایشگاه: '+s.biz.lab,[['🧪 بپز',()=>act('cook')],['🏭 ارتقا '+(s.biz.up||''),()=>act('lab')]]],
   1:()=>['مواد اولیه، هر بسته ۵۰۰ دلار',[['🧂 بخر',()=>act('buy')]]],
   2:()=>['پول کثیف: '+s.dirty+' (ون می‌بره کارواش)',[['🧼 بار بزن و بشور',()=>drive(spot(21),spot(2),'💰 پول کثیف',()=>act('wash'))]]],
-  3:()=>['محصول: '+s.goods+' | خطر پلیس: '+s.biz.heat+'٪',[['🚚 بفرست با ون',()=>s.goods?drive(spot(3),[19.25,13.5],'📦 بار',()=>act('sell')):say('محصولی نداری')]]],
+  3:()=>['محصول: '+s.goods+' | خطر پلیس: '+s.biz.heat+'٪',[['🚚 بفرست با ون',()=>s.goods?drive(spot(3),[27,21.5],'📦 بار',()=>act('sell')):say('محصولی نداری')]]],
   4:()=>['وکیل یک ساعته: جریمه نصف و بدون زندان',[['⚖️ استخدام ۲۰۰۰',()=>act('lawyer')]]],
   10:()=>['توجه پلیس: '+s.biz.heat+'٪',[['👮 رشوه ۵۰۰',()=>act('cop0')],['👮 رشوه ۲۵۰۰',()=>act('cop1')],['👮 رشوه ۱۰هزار',()=>act('cop2')]]],
   5:()=>['سیری '+s.biz.food+'٪ | انرژی '+s.biz.energy+'٪',[['nanpanir','🥪 نون و پنیر ۵۰'],['sandwich','🌭 ساندویچ ۲۰۰'],['falafel','🌯 فلافل ۲۵۰'],['pizza','🍕 پیتزا ۱۲۰۰'],['kebab','🍢 چلوکباب ۲۰۰۰'],['tea','☕ چای ۶۰'],['coffee','☕ قهوه ۲۰۰'],['bahman','کوهستان ۱۲۰'],['marlboro','شاهانه ۶۰۰'],['cigar','سیگار برگ ۸۰۰۰']].map(([a,l])=>[l,()=>act(a),a])],
@@ -156,4 +158,5 @@ let busy=0;setInterval(()=>{if(s&&Date.now()-got>60000)act('get');const now=left
 extend(biz);
 extendVeh(biz);
 extendAdmin(biz);
-export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI + ART + VUI + AUI + SKIN + MENU;
+extendGame(biz);
+export const UI = CORE.replace('__PIC__', () => JSON.stringify(ICONS)) + XUI + ART + VUI + AUI + SKIN + MENU + TOWN + GUI;

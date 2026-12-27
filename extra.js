@@ -98,11 +98,11 @@ const prev=use;use=i=>{
   popup(names[i],ex[i][0],ex[i][1].map(([l,a])=>[l,()=>act(a)]))};
 const oldNet=net;net=m=>{if(m.biz&&m.biz.emp)emp=m.biz.emp;oldNet(m);if(open18&&m.t=='state'){open18=false;hq()}const n=m.note||'';if(n.startsWith('🏆')||n.startsWith('🎯 خرید'))popup(n.startsWith('🏆')?'رتبه‌بندی':'ماموریت‌ها',n.slice(2).split(' | ').join(String.fromCharCode(10)),[]);};
 document.head.insertAdjacentHTML('beforeend','<style>#sheet div,#sheet button{white-space:pre-line}</style>');
-// تابلوی بالای ساختمون‌ها
-const SIGNS={0:'🧪 آزمایشگاه',1:'🛒 فروشگاه',3:'📦 انبار',4:'⚖️ وکیل',5:'🍔 غذا و سیگار',6:'🏠 پناهگاه',8:'🚗 ماشین',9:'🥷 دزدی',10:'👮 پلیس',13:'🎡 گردونه',18:'🤝 استخدام',19:'🏆 رتبه',21:'🏦 بانک',22:'🛠 مدیریت',23:'❓ راهنما'};
-const oldFrame=frame;frame=t=>{oldFrame(t);g.font='bold 19px Arad,Tahoma';g.textAlign='center';g.textBaseline='middle';
-  for(const h of hits){const text=SIGNS[h[4]];if(!text)continue;const x=h[0]+h[2]/2,y=h[1]-6,w=g.measureText(text).width+18;
-    g.fillStyle='#122236';g.fillRect(x-w/2,y-15,w,30);g.strokeStyle='#f5c33b';g.lineWidth=2;g.strokeRect(x-w/2,y-15,w,30);g.fillStyle='#fff';g.fillText(text,x,y)}
-  g.textBaseline='alphabetic'};
+// تابلوها: پایین هر ساختمون
+const SIGNS={0:'آزمایشگاه',1:'فروشگاه',2:'کارواش',3:'انبار',4:'وکیل',5:'غذا و سیگار',6:'پناهگاه',8:'نمایشگاه ماشین',9:'دزدی',10:'پلیس',12:'کازینو',13:'گردونه',18:'استخدام',19:'رتبه‌بندی',20:'ویژه',21:'بانک',22:'مدیریت',23:'راهنما'};
+const oldFrame=frame;frame=t=>{oldFrame(t);g.save();g.direction='rtl';g.font='bold 22px Arad,Tahoma';g.textAlign='center';g.textBaseline='middle';
+  for(const h of hits){const text=SIGNS[h[4]];if(!text||h.vip)continue;const x=h[0]+h[2]/2,y=h[1]+h[3]+8,w=g.measureText(text).width+26;
+    g.fillStyle='#12151fe6';g.strokeStyle='#d9a83f';g.lineWidth=2;g.beginPath();g.roundRect(x-w/2,y-17,w,34,17);g.fill();g.stroke();g.fillStyle='#ffe9a8';g.fillText(text,x,y+1)}
+  g.restore()};
 })();
 </script>`;
