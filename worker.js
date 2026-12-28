@@ -36,6 +36,7 @@ export class City extends DurableObject {
     super(ctx, env);
     this.run('CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,pw TEXT,av INT,col INT,money INT DEFAULT 500,goods INT DEFAULT 0,dirty INT DEFAULT 0,spouse TEXT)');
     try { this.run('ALTER TABLE users ADD COLUMN biz TEXT'); } catch {} // حساب‌های قبلی می‌مونن
+    for (const k of ['money', 'goods', 'dirty']) this.run(`UPDATE users SET ${k}=${k === 'money' ? 500 : 0} WHERE ${k} IS NULL`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
   run(q, ...a) { return this.ctx.storage.sql.exec(q, ...a).toArray(); }
@@ -66,9 +67,24 @@ export class City extends DurableObject {
   login(m) {
     const n = String(m.name ?? '').trim(), pw = String(m.pw ?? '');
     if (n.length < 2 || n.length > 14 || pw.length < 4 || pw.length > 64) return { err: 'اسم ۲ تا ۱۴ حرف و رمز حداقل ۴ حرف' };
-    const r = this.row(n), salt = r ? r.salt : randomBytes(16).toString('hex');
+    const r = this.row(n);
+    const t = Date.now(); this.lock ??= new Map(); this.born ??= [];
+    const l = this.lock.get(n) || { c: 0, until: 0 };
+    if (t < l.until) return { err: 'تلاش زیاد بود، ۱۰ دقیقه دیگه' };
+    if (!r) {
+      if (!/^[\p{L}\p{N} _.()\-\u200c]+$/u.test(n)) return { err: 'اسم فقط حرف و عدد و فاصله و _ . - ( )' };
+      this.born = this.born.filter(x => t - x < 60000);
+      if (this.born.length >= 20) return { err: 'ثبت‌نام شلوغه، یه دقیقه دیگه' };
+    }
+    const salt = r ? r.salt : randomBytes(16).toString('hex');
     const h = scryptSync(pw, Buffer.from(salt, 'hex'), 64, { N: 16384, r: 8, p: 1 });
-    if (r && !timingSafeEqual(h, Buffer.from(r.pw, 'hex'))) return { err: 'رمز اشتباهه (یا این اسم قبلاً گرفته شده)' };
+    if (r && !timingSafeEqual(h, Buffer.from(r.pw, 'hex'))) {
+      if (++l.c >= 8) { l.c = 0; l.until = t + 600000; }
+      this.lock.set(n, l);
+      return { err: 'رمز اشتباهه (یا این اسم قبلاً گرفته شده)' };
+    }
+    this.lock.delete(n);
+    if (!r) this.born.push(t);
     const int = (x, mod) => (((Math.trunc(Number(x)) || 0) % mod) + mod) % mod;
     const av = int(m.av, 16), col = int(m.col, 10);
     if (r) this.run('UPDATE users SET av=?,col=? WHERE name=?', av, col, n);
@@ -80,6 +96,10 @@ export class City extends DurableObject {
   webSocketMessage(ws, data) {
     if (typeof data !== 'string' || data.length > 2048) return ws.close(1009, 'too big');
     try {
+      this.rate ??= new WeakMap();
+      const now = Date.now(); let q = this.rate.get(ws);
+      if (!q || now - q.t > 5000) this.rate.set(ws, q = { t: now, c: 0 });
+      if (++q.c > 80) return ws.close(1008, 'flood');
       const m = JSON.parse(data);
       let p = ws.deserializeAttachment();
       if (p.gone) return;
@@ -148,7 +168,7 @@ export class City extends DurableObject {
       } else if (t === 'divorce' && r.spouse === o) {
         this.run('UPDATE users SET spouse=NULL WHERE name IN (?,?)', me, o);
         for (const x of [me, o]) { this.state(x); this.info(x); }
-      } else if (t === 'give' && r.money >= 100) {
+      } else if (t === 'give' && r.money >= 100 && JSON.parse(r.biz || '{}').rep >= 60) {
         this.run('UPDATE users SET money=money-100 WHERE name=?', me);
         this.run('UPDATE users SET money=money+100 WHERE name=?', o);
         this.state(me); this.state(o);

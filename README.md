@@ -1,13 +1,42 @@
 # کریستال سیتی
-## اجرا روی Railway
-1. همه‌ی فایل‌ها را در ریشه‌ی ریپو بگذارید.
-2. در railway.app: New Project → Deploy from GitHub repo.
-3. یک Volume با مسیر /data بسازید و متغیر DB_PATH=/data/city.db را اضافه کنید (وگرنه با هر آپدیت اطلاعات پاک می‌شود).
-4. Settings → Networking → Generate Domain.
-## اجرا روی کامپیوتر
-python server.py  → http://localhost:8080
 
-## اجرا روی Cloudflare (خودکار)
-1. در dash.cloudflare.com: Workers & Pages → Create → Import a repository → همین ریپو.
-2. اسم پروژه: crystal-city ، Build command خالی، Deploy command: npx wrangler deploy
-3. Deploy. از این به بعد هر push خودکار منتشر می‌شه. دیتابیس خودش ساخته می‌شه.
+بازی شهری آنلاین روی Cloudflare Workers + Durable Objects (SQLite).
+
+## نصب و انتشار
+1. همه‌ی فایل‌ها (و پوشه‌ی tests) را در ریشه‌ی ریپوی گیت‌هاب بگذارید.
+2. Cloudflare → Workers & Pages → Create → Import a repository.
+   نام: `crystal-game` — Build command خالی — Deploy command: `npx wrangler deploy`
+3. Settings → Variables and Secrets → Secret با نام `ADMIN_PASSWORD`
+   (حداقل ۸ حرف، ترجیحاً ۱۶ حرف تصادفی). رمز را در گیت‌هاب ننویسید.
+4. هر push به‌صورت خودکار منتشر می‌شود. دیتابیس خودکار ساخته می‌شود.
+
+تست محلی: `node tests/test.mjs` (Node 22+). اجرای محلی: `npx wrangler dev`
+
+## فایل‌ها
+| فایل | کار |
+|---|---|
+| worker.js | ورود، WebSocket، ذخیره، چت، ازدواج |
+| biz.js | اقتصاد پایه، پخت، فروش، پلیس، پنجره‌ها |
+| extra.js | استخدام، ماموریت، کازینو، وام، دزدی، رتبه |
+| veh.js | ماشین، دیلر، پروفایل، صفحه‌ی ورود |
+| admin.js | پنل مدیریت و VIP |
+| game.js | سفارش، تعقیب، رویداد، خونه، گنگ، علف |
+| life.js | خونه روی نقشه، دوئل، هدیه |
+| world.js | محله‌ها، زمین، مأموریت مخفی، نقشه |
+| town.js, menu.js, pwa.js | بالاشهر، منوی بالا، نصب و ورود خودکار |
+| guard.js | ضدتقلب |
+| city.js | بازار آزاد، بنزین، تعمیر، فروش ماشین، خیابون‌ها، مسیریابی |
+| land.js | ۲۴ زمین تک‌مالک، ساخت، فروش، اجاره، مغازه، نقشه‌ی کوچک، شب و روز |
+| icons/art/pack/cars/gart/wart.js | عکس‌ها (داخل کد) |
+
+## امنیت
+- رمز بازیکن‌ها با scrypt و salt ذخیره می‌شود.
+- همه‌ی پول و لول فقط سمت سرور حساب می‌شود.
+- ۸ رمز اشتباه = قفل ۱۰ دقیقه؛ بیش از ۸۰ پیام در ۵ ثانیه = قطع اتصال.
+- «ورود خودکار» رمز را روی خود گوشی نگه می‌دارد؛ روی گوشی مشترک خارج شوید.
+- نتیجه‌ی مینی‌بازی تعقیب و «سریع‌تر» از گوشی می‌آید (سقف دارد ولی قابل تقلب است).
+
+## محدودیت‌ها
+- حجم فشرده نزدیک سقف ۳ مگابایت پلن رایگان است.
+- همه‌ی بازیکن‌ها در یک Durable Object هستند؛ برای صدها نفر هم‌زمان مناسب نیست.
+- پشتیبان‌گیری خودکار و بازیابی رمز ندارد.

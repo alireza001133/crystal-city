@@ -90,7 +90,7 @@ function drawMan(w,moving,t){const[x,y]=xy(w.u,w.v),dx=w.du-w.dv,dy=w.du+w.dv,ba
 const SZ=[55,90,90,80,150,95,95,130,150,150,170,185,95,95,55,38,80,75,115,75,105,100,105,95],scene=[];
 function add(i,u,v){const[x,y]=xy(u,v),im=DC[rnd()<.5?0:1][i];scene.push([x,y,im,SZ[i]])}
 function build(){deco.length=0;const pick=a=>a[rnd()*a.length|0];
- for(let u=-9;u<=81;u+=2.6)for(let v=-9;v<=57;v+=2.6){if(u>-2&&u<74&&v>-2&&v<50)continue;if(u>-2&&u<46&&v>26&&v<33)continue;if(u>0&&u<29&&(Math.abs(v+3.5)<2.6||Math.abs(v-25.5)<2.6))continue;const a=u+rnd()*.6-.3,b=v+rnd()*.6-.3;
+ for(let u=-9;u<=81;u+=2.6)for(let v=-9;v<=57;v+=2.6){if(u>-2&&u<74&&v>-2&&v<60)continue;if(u>-2&&u<46&&v>26&&v<33)continue;if(u>0&&u<29&&(Math.abs(v+3.5)<2.6||Math.abs(v-25.5)<2.6))continue;const a=u+rnd()*.6-.3,b=v+rnd()*.6-.3;
   if(RU.some(r=>Math.abs(a-r)<1.3)||RV.some(r=>Math.abs(b-r)<1.3))continue;
   const town=a>-4&&a<76&&b>-4&&b<52;add(town?pick([8,9,8,9,10,11,22,2,21,12]):pick([0,1,2,3,4,5,6,6,0,4,13,7]),a,b)}
  for(let s=2.5;s<72;s+=6)for(const v of RV){add(15,s,v-.8);add(14,s+2,v+.85)}

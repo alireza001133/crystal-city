@@ -13,8 +13,9 @@ export function extendAdmin(biz){
     if(!secret||secret.length<8) return reply({err:'اول ADMIN_PASSWORD (حداقل ۸ حرف) رو توی کلودفلر بساز'});
     this.fails??=new Map();
     const f=this.fails.get(n)||{c:0,until:0};
-    if(Date.now()<f.until) return reply({err:'چند بار اشتباه زدی، ۱۵ دقیقه صبر کن'});
-    if(q.pw!==secret){ f.c++; if(f.c>=5){f.c=0;f.until=Date.now()+900000} this.fails.set(n,f); return reply({err:'رمز اشتباهه'}); }
+    this.afail=(this.afail||[]).filter(t=>Date.now()-t<900000);
+    if(Date.now()<f.until||this.afail.length>=20) return reply({err:'چند بار اشتباه زدی، ۱۵ دقیقه صبر کن'});
+    if(q.pw!==secret){ this.afail.push(Date.now()); f.c++; if(f.c>=5){f.c=0;f.until=Date.now()+900000} this.fails.set(n,f); return reply({err:'رمز اشتباهه'}); }
     this.fails.delete(n);
     let msg='';
     if(q.cmd!=='list'&&this.row(q.name)){
