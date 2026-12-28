@@ -4,7 +4,7 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import HTML from './index.html';
 import { biz, UI } from './biz.js';
-import { MANIFEST2, SW } from './pwa.js';
+import { MANIFEST2, SW, APPICONS } from './pwa.js';
 
 const ICONS = {
   '/icon192.png': 'iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADR0lEQVR4nO3csa1kRQBEURaRySZACBvIpoBHGHgkRkgYSBggYPk187qqdU4C0691q8359PnL1+/go74/fQC2CYiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICI/HD6AE/48ddfjvzubz/9fOR3n+QFIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIicn9Ap/4k+uxPP+b+gHirywM6/gYcP8C7XR4Q73ZzQCXrLznGm9wcEA+4NqCq3Vcd5rWuDYhn3BlQ4eILj/QSdwbEYy4MqHbrtQdLXBgQT7otoPKVlx/vA24LiIddFdDEvicO+e2uCojn3RPQ0LKHjvqf7gmIIy4JaG7Tcwf+J5cExCk3BDS65tFj/8UNAXHQfEDTO54+/B/mA+Ks7YAuWPD6J2wHxHHDAa1v90/THzIcEA1WA5pe7d/tfs5qQJSYDGh3r/9i9KMmA6LHXkCjS/0Wi5+2FxBVxgJa3Oj/MveBYwHRZimguXV+zNZnLgVEoZmAtnYZGvrYmYDotBHQ0CJfZeWTNwKi1kBAK1t8uYkPHwiIZu0BTazwffo/vz0gylUH1L+/B5RfQnVA9OsNqHx5T2q+it6AmFAaUPPmjqi9kNKAWNEYUO3azuq8lsaAGFIXUOfOShReTl1AbOkKqHBhbdquqCsg5hQF1LatWlUXVRQQi1oCqlpVv57ragmIURUB9expSMmlVQTErvMBlSxpUcPVnQ+IaYcDatjQtOMX6AUicjKg4+u5w9lr9AIRORaQ5+eFDl6mF4jImYA8Py936kq9QEQOBOT5eZMjF+sFIvLp85evp8/AMC8QEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQkd8BhBNpc896UZIAAAAASUVORK5CYII=',
@@ -19,6 +19,7 @@ export default {
       const path = new URL(request.url).pathname;
       if (path === '/') return reply(HTML + UI, 'text/html; charset=utf-8');
       if (path === '/manifest.json') return reply(MANIFEST2, 'application/manifest+json');
+      if (APPICONS[path]) return reply(Buffer.from(APPICONS[path], 'base64'), 'image/png');
       if (path === '/sw.js') return reply(SW, 'text/javascript; charset=utf-8');
       if (ICONS[path]) return reply(Buffer.from(ICONS[path], 'base64'), 'image/png');
       if (path !== '/ws') return new Response('404', { status: 404 });
@@ -119,7 +120,8 @@ export class City extends DurableObject {
     if (t === 'move') {
       const u = Number(m.u), v = Number(m.v);
       if (!Number.isFinite(u) || !Number.isFinite(v)) return;
-      p.u = Math.max(-10, Math.min(JSON.parse(r.biz || '{}').vip ? 48 : 28.4, u)); p.v = Math.max(-10, Math.min(30, v)); save();
+      p.u = Math.max(-10, Math.min(82, u)); p.v = Math.max(-10, Math.min(58, v));
+      if (!JSON.parse(r.biz || '{}').vip && p.u > 28.4 && p.u < 43.6 && p.v < 22.4) p.u = 28.4; save();
       this.everyone({ t: 'move', n: me, u: p.u, v: p.v }, me);
     } else if (t === 'chat') {
       const s = String(m.s ?? '').trim().slice(0, 120);
