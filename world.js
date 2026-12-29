@@ -82,7 +82,7 @@ const oldFrame=frame;frame=t=>{
   for(const p of spots){if(!p.it)continue;const[x,y,im,w]=p.it;add(x,y+10,w,im.height*w/im.width,p.id,p.name||'تفریح');if(p.name)tag(p.name,x,y+30,24,'#ffe9a8')}
   for(let k=0;k<6;k++){const[u,v]=lot(k),[x,y]=xy(u,v),mine=lands.includes(k);g.setLineDash([12,8]);g.lineWidth=5;g.strokeStyle=mine?'#5cff8a':'#fff';g.beginPath();g.moveTo(x,y-80);g.lineTo(x+150,y);g.lineTo(x,y+80);g.lineTo(x-150,y);g.closePath();g.stroke();g.setLineDash([]);tag(mine?'🏗 مال تو':'فروشی '+fa(LAND[k]),x,y+8,24,'#fff');add(x,y+70,240,140,'l'+k,'زمین')}
   SECRET.forEach(([u,v],k)=>{const[x,y]=xy(u,v);tag('❓',x,y-20+Math.sin(t/250)*8,54,'#ffd75e');add(x,y+20,100,100,'s'+k,'مکان مخفی')});
-  for(const[name,u,v]of DIST){const[x,y]=xy(u-4,v-4);tag(name,x,y,48,'#ffd75e')}
+  
   g.restore()};
 })();
 </script>`;
