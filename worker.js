@@ -17,6 +17,7 @@ export default {
   async fetch(request, env) {
     try {
       const path = new URL(request.url).pathname;
+      if (path === '/health') return await env.CITY.get(env.CITY.idFromName('city')).fetch(request);
       if (path === '/') return reply(HTML + UI, 'text/html; charset=utf-8');
       if (path === '/manifest.json') return reply(MANIFEST2, 'application/manifest+json');
       if (APPICONS[path]) return reply(Buffer.from(APPICONS[path], 'base64'), 'image/png');
@@ -42,7 +43,16 @@ export class City extends DurableObject {
   run(q, ...a) { return this.ctx.storage.sql.exec(q, ...a).toArray(); }
   row(n) { return this.run('SELECT * FROM users WHERE name=?', n)[0]; }
 
-  fetch() {
+  fetch(request) {
+    if (request && new URL(request.url).pathname === '/health') {
+      try {
+        this.run('CREATE TABLE IF NOT EXISTS health(id INTEGER PRIMARY KEY, t INT)');
+        this.run('INSERT OR REPLACE INTO health VALUES(1,?)', Date.now());
+        return new Response('OK | users: ' + this.run('SELECT COUNT(*) AS k FROM users')[0].k);
+      } catch (e) {
+        return new Response('ERROR: ' + (e?.message || e), { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      }
+    }
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ n: null, tries: 0 });
